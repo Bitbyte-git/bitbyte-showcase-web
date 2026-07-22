@@ -477,7 +477,7 @@ function buildQuotationPdfDefinition({ client, billingType, groupedItems, totals
   };
 }
 
-async function downloadQuotationPdf(payload) {
+async function getPdfMake() {
   const [{ default: pdfMake }, pdfFonts] = await Promise.all([
     import('pdfmake/build/pdfmake.js'),
     import('pdfmake/build/vfs_fonts.js'),
@@ -488,9 +488,30 @@ async function downloadQuotationPdf(payload) {
   } else {
     pdfMake.vfs = vfs;
   }
+  return pdfMake;
+}
+
+async function createQuotationPdfBlob(payload) {
+  const pdfMake = await getPdfMake();
   const logoDataUrl = await loadImageDataUrl('/assets/BB-Logo.png');
   const definition = buildQuotationPdfDefinition({ ...payload, logoDataUrl });
-  await pdfMake.createPdf(definition).download(`${payload.quotationNumber || 'quotation'}.pdf`);
+  return pdfMake.createPdf(definition).getBlob();
+}
+
+function downloadBlob(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+}
+
+async function downloadQuotationPdf(payload) {
+  const blob = await createQuotationPdfBlob(payload);
+  downloadBlob(blob, `${payload.quotationNumber || 'quotation'}.pdf`);
 }
 
 function escapeExcelHtml(value) {
@@ -776,79 +797,73 @@ export default function QuotationGeneratorPage({ path = '/quotation-generator/cl
     URL.revokeObjectURL(url);
     showToast('Excel file generated');
   };
-  const getShareMessage = () => [
-    'Bit Byte Technologies Instant Quotation',
-    `Quotation No: ${client.quotationNumber || '-'}`,
-    `Client: ${client.companyName || client.clientName || '-'}`,
-    `Project: ${client.projectName || '-'}`,
-    `Grand Total: ${formatCurrency(totals.grandTotal)}`,
-    `Billing Type: ${billingType === 'with-gst' ? `With GST (${GST_RATE}%)` : 'Without GST'}`,
-  ].join('\n');
+  const getThankYouMessage = () => 'Thank you for confirming your services in Bit Byte Technologies. Please find the quotation PDF attached.';
 
-  const openShareMenu = () => {
-    setShareMenuOpen((current) => !current);
+  const prepareQuotationPdfFile = async () => {
+    const quotationNumber = getQuotationNumber(client.quotationNumber);
+    const blob = await createQuotationPdfBlob({
+      client,
+      billingType,
+      groupedItems,
+      totals,
+      discount,
+      quotationNumber,
+    });
+    const filename = `${quotationNumber}.pdf`;
+    return { blob, file: new File([blob], filename, { type: 'application/pdf' }), filename, quotationNumber };
   };
 
-  const closeShareMenu = () => {
-    setShareMenuOpen(false);
-  };
-
-  const writeClipboardText = async (message) => {
+  const sharePdfToWhatsApp = async () => {
     try {
-      if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(message);
-        return true;
+      const { blob, file, filename } = await prepareQuotationPdfFile();
+      const message = getThankYouMessage();
+      const canNativeSharePdf = Boolean(navigator.share && (!navigator.canShare || navigator.canShare({ files: [file] })));
+
+      if (canNativeSharePdf) {
+        await navigator.share({ text: message, files: [file] });
+        setShareMenuOpen(false);
+        showToast('Quotation PDF shared');
+        return;
       }
-    } catch {
-      // Fall through to the legacy copy path below.
-    }
 
-    if (typeof document === 'undefined') return false;
-
-    const textarea = document.createElement('textarea');
-    textarea.value = message;
-    textarea.setAttribute('readonly', '');
-    textarea.style.position = 'fixed';
-    textarea.style.opacity = '0';
-    document.body.appendChild(textarea);
-    textarea.select();
-
-    let copied = false;
-    try {
-      copied = document.execCommand('copy');
-    } catch {
-      copied = false;
-    }
-    textarea.remove();
-    return copied;
-  };
-
-  const copyShareMessage = async () => {
-    const copied = await writeClipboardText(getShareMessage());
-    showToast(copied ? 'Quotation details copied' : 'Copy not allowed in this browser');
-    setShareMenuOpen(false);
-  };
-
-  const shareNative = async () => {
-    const message = getShareMessage();
-    if (!navigator.share) {
-      const copied = await writeClipboardText(message);
-      showToast(copied ? 'System share unavailable, details copied' : 'System share is not available here');
+      downloadBlob(blob, filename);
+      const phone = String(client.whatsapp || client.phone || '').replace(/\D/g, '');
+      const whatsappUrl = phone ? `https://wa.me/${phone}?text=${encodeURIComponent(message)}` : `https://web.whatsapp.com/send?text=${encodeURIComponent(message)}`;
+      window.open(whatsappUrl, '_blank', 'noopener,noreferrer');
       setShareMenuOpen(false);
-      return;
-    }
-
-    try {
-      await navigator.share({ title: 'Bit Byte Instant Quotation', text: message });
-      showToast('Quotation shared');
-      setShareMenuOpen(false);
+      showToast('PDF downloaded. Attach it in WhatsApp.');
     } catch (error) {
       if (error?.name !== 'AbortError') {
-        showToast('Share was not completed');
+        console.error(error);
+        showToast('Unable to prepare quotation PDF');
       }
     }
   };
 
+  const sharePdfToEmail = async () => {
+    try {
+      const { blob, file, filename, quotationNumber } = await prepareQuotationPdfFile();
+      const message = getThankYouMessage();
+      const canNativeSharePdf = Boolean(navigator.share && (!navigator.canShare || navigator.canShare({ files: [file] })));
+
+      if (canNativeSharePdf) {
+        await navigator.share({ text: message, files: [file] });
+        setShareMenuOpen(false);
+        showToast('Quotation PDF shared');
+        return;
+      }
+
+      downloadBlob(blob, filename);
+      window.location.href = `mailto:${client.email || ''}?subject=${encodeURIComponent(`Quotation ${quotationNumber}`)}&body=${encodeURIComponent(message)}`;
+      setShareMenuOpen(false);
+      showToast('PDF downloaded. Attach it in email.');
+    } catch (error) {
+      if (error?.name !== 'AbortError') {
+        console.error(error);
+        showToast('Unable to prepare quotation PDF');
+      }
+    }
+  };
   const groupedItems = serviceCategories
     .map((category) => ({
       ...category,
@@ -968,10 +983,9 @@ export default function QuotationGeneratorPage({ path = '/quotation-generator/cl
                     status={status}
                     downloadExcel={downloadExcel}
                     shareMenuOpen={shareMenuOpen}
-                    openShareMenu={openShareMenu}
-                    copyShareMessage={copyShareMessage}
-                    shareNative={shareNative}
-                    closeShareMenu={closeShareMenu}
+                    setShareMenuOpen={setShareMenuOpen}
+                    sharePdfToWhatsApp={sharePdfToWhatsApp}
+                    sharePdfToEmail={sharePdfToEmail}
                     mode="download"
                     onBack={() => goToStep(3)}
                   />
@@ -1241,17 +1255,7 @@ function ServicesStep({ openCategory, setOpenCategory, selected, toggleService, 
   );
 }
 
-function ReviewStep({ client, billingType, setBillingType, groupedItems, totals, discount, handleDiscount, showToast, status, downloadExcel, shareMenuOpen, openShareMenu, closeShareMenu, copyShareMessage, shareNative, mode = 'download', onBack, onContinue }) {
-  const shareMessage = [
-    'Bit Byte Technologies Instant Quotation',
-    `Quotation No: ${client.quotationNumber || '-'}`,
-    `Client: ${client.companyName || client.clientName || '-'}`,
-    `Project: ${client.projectName || '-'}`,
-    `Grand Total: ${formatCurrency(totals.grandTotal)}`,
-    `Billing Type: ${billingType === 'with-gst' ? `With GST (${GST_RATE}%)` : 'Without GST'}`,
-  ].join('\n');
-  const whatsappShareUrl = `https://wa.me/?text=${encodeURIComponent(shareMessage)}`;
-  const emailShareUrl = `mailto:${client.email || ''}?subject=${encodeURIComponent(`Quotation ${client.quotationNumber || ''}`.trim())}&body=${encodeURIComponent(shareMessage)}`;
+function ReviewStep({ client, billingType, setBillingType, groupedItems, totals, discount, handleDiscount, showToast, status, downloadExcel, shareMenuOpen, setShareMenuOpen, sharePdfToWhatsApp, sharePdfToEmail, mode = 'download', onBack, onContinue }) {
   const quotationNumber = getQuotationNumber(client.quotationNumber);
   const handleDownloadQuotationPdf = async () => {
     try {
@@ -1385,13 +1389,11 @@ function ReviewStep({ client, billingType, setBillingType, groupedItems, totals,
         <>
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
             <div className="relative">
-              <ActionButton icon={Share2} label={shareMenuOpen ? 'Close Share' : 'Share'} onClick={openShareMenu} dark />
+              <ActionButton icon={Share2} label={shareMenuOpen ? 'Close Share' : 'Share PDF'} onClick={() => setShareMenuOpen((current) => !current)} dark />
               {shareMenuOpen && (
                 <div className="absolute left-0 top-full z-30 mt-2 w-full min-w-56 rounded-xl border border-white/15 bg-slate-950 p-2 shadow-2xl shadow-black/40">
-                  <a href={whatsappShareUrl} target="_blank" rel="noopener noreferrer" onClick={closeShareMenu} className="block w-full rounded-lg px-3 py-2 text-left text-xs font-bold text-white hover:bg-white/10">WhatsApp</a>
-                  <a href={emailShareUrl} onClick={closeShareMenu} className="block w-full rounded-lg px-3 py-2 text-left text-xs font-bold text-white hover:bg-white/10">Email</a>
-                  <button type="button" onClick={copyShareMessage} className="block w-full rounded-lg px-3 py-2 text-left text-xs font-bold text-white hover:bg-white/10">Copy Details</button>
-                  <button type="button" onClick={shareNative} className="block w-full rounded-lg px-3 py-2 text-left text-xs font-bold text-white hover:bg-white/10">System Share</button>
+                  <button type="button" onClick={sharePdfToWhatsApp} className="block w-full rounded-lg px-3 py-2 text-left text-xs font-bold text-white hover:bg-white/10">WhatsApp PDF</button>
+                  <button type="button" onClick={sharePdfToEmail} className="block w-full rounded-lg px-3 py-2 text-left text-xs font-bold text-white hover:bg-white/10">Email PDF</button>
                 </div>
               )}
             </div>
