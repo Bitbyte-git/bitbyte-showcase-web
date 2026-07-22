@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import HomePage from './pages/HomePage';
 import WebsiteShowcasePage from './pages/WebsiteShowcasePage';
 import DigitalMarketingPage from './pages/DigitalMarketingPage';
+import ProposalGeneratorPage from './pages/ProposalGeneratorPage';
 
 export default function App() {
   const [path, setPath] = useState(() => window.location.pathname);
@@ -26,6 +27,8 @@ export default function App() {
 
   if (path === '/website-showcase') return <WebsiteShowcasePage />;
   if (path === '/digital-market-showcase') return <DigitalMarketingPage />;
+  if (path.startsWith('/proposal-generator') || path.startsWith('/quotation-generator')) return <ProposalGeneratorPage path={path} />;
 
   return <HomePage />;
 }
+

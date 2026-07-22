@@ -1,0 +1,35 @@
+
+> website-showcase@0.0.0 dev
+> vite --host 127.0.0.1
+
+
+  [32m[1mVITE[22m v5.4.21[39m  [2mready in [0m[1m322[22m[2m[0m ms[22m
+
+  [32m➜[39m  [1mLocal[22m:   [36mhttp://127.0.0.1:[1m5173[22m/[39m
+[2m[32m  ➜[39m[22m[2m  press [22m[1mh + enter[22m[2m to show help[22m
+[2m5:02:16 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/App.jsx, /src/index.css[22m
+[2m5:02:23 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/components/Navbar.jsx, /src/index.css[22m
+[2m5:02:37 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/components/Navbar.jsx, /src/index.css[22m
+[2m5:18:00 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/index.css[22m
+[2m5:29:43 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/index.css[22m
+[2m5:30:15 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/index.css[22m
+[2m5:32:56 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/App.jsx, /src/index.css[22m
+[2m5:32:56 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/components/Navbar.jsx, /src/index.css[22m
+[2m5:35:14 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/index.css[22m
+[2m5:37:27 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/index.css[22m
+[2m5:37:41 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/index.css[22m
+[2m5:43:51 pm[22m [36m[1m[vite][22m[39m [32m✨ new dependencies optimized: [33mpdfmake/build/pdfmake.js, pdfmake/build/vfs_fonts.js[32m[39m
+[2m5:43:51 pm[22m [36m[1m[vite][22m[39m [32m✨ optimized dependencies changed. reloading[39m
+[2m5:44:40 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/pages/ProposalGeneratorPage.jsx, /src/index.css[22m
+[2m5:45:59 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/pages/ProposalGeneratorPage.jsx, /src/index.css[22m
+[2m5:47:39 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/pages/ProposalGeneratorPage.jsx, /src/index.css[22m
+[2m5:49:34 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/pages/ProposalGeneratorPage.jsx, /src/index.css[22m
+[2m5:50:05 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/pages/ProposalGeneratorPage.jsx, /src/index.css[22m
+[2m5:53:18 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/pages/ProposalGeneratorPage.jsx, /src/index.css[22m
+[2m5:53:37 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/pages/ProposalGeneratorPage.jsx, /src/index.css[22m
+[2m5:57:07 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/pages/ProposalGeneratorPage.jsx, /src/index.css[22m
+[2m6:10:39 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/pages/ProposalGeneratorPage.jsx, /src/index.css[22m
+[2m6:16:26 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/components/Navbar.jsx, /src/index.css[22m
+[2m6:16:28 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/components/Navbar.jsx, /src/index.css[22m
+[2m6:16:42 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/components/Navbar.jsx, /src/index.css[22m
+[2m6:16:43 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/components/Navbar.jsx, /src/index.css[22m

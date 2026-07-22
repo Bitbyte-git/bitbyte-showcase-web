@@ -5,6 +5,8 @@ export default function Navbar() {
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [showcaseOpen, setShowcaseOpen] = useState(false);
+  const [officeTourOpen, setOfficeTourOpen] = useState(false);
+  const OFFICE_TOUR_EMBED_URL = 'https://www.youtube.com/embed/JBmt4mxvbck';
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 20);
@@ -42,11 +44,26 @@ export default function Navbar() {
       href: '/digital-market-showcase?from=navbar',
       description: 'Explore marketplace and digital commerce concepts',
     },
+    {
+      label: 'Office Tour',
+      href: '#office-tour',
+      description: 'Watch a quick walkthrough of our workspace',
+      action: 'officeTour',
+    },
   ];
 
   const closeMenus = () => {
     setShowcaseOpen(false);
     setMenuOpen(false);
+  };
+
+  const openOfficeTour = () => {
+    setOfficeTourOpen(true);
+    closeMenus();
+  };
+
+  const closeOfficeTour = () => {
+    setOfficeTourOpen(false);
   };
 
   return (
@@ -108,6 +125,10 @@ export default function Navbar() {
                           className="block rounded-xl px-3 py-2.5 text-sm text-gray-200 hover:bg-white/10 hover:text-white"
                           onClick={(e) => {
                             e.preventDefault();
+                            if (item.action === 'officeTour') {
+                              openOfficeTour();
+                              return;
+                            }
                             navigate(item.href);
                             closeMenus();
                           }}
@@ -132,12 +153,13 @@ export default function Navbar() {
         </ul>
 
         <div className="hidden md:flex items-center gap-3">
-          <a
-            href="/#contact"
+          <button
+            type="button"
             className="px-5 py-2 text-sm font-semibold text-white border border-white/20 rounded-xl hover:bg-white/10 transition-all duration-200"
+            onClick={() => navigate('/quotation-generator/client-details')}
           >
-            Contact
-          </a>
+            Quotation
+          </button>
           <a
             href="/website-showcase"
             className="px-5 py-2 text-sm font-semibold text-black bg-gradient-to-r from-blue-400 to-green-400 rounded-xl hover:opacity-90 hover:scale-105 transition-all duration-200 shadow-lg shadow-blue-500/20"
@@ -180,6 +202,10 @@ export default function Navbar() {
                         className="block rounded-xl px-3 py-2 text-sm text-gray-400 hover:text-white"
                         onClick={(e) => {
                           e.preventDefault();
+                          if (item.action === 'officeTour') {
+                            openOfficeTour();
+                            return;
+                          }
                           navigate(item.href);
                           closeMenus();
                         }}
@@ -201,6 +227,13 @@ export default function Navbar() {
               </a>
             )
           ))}
+            <button
+              type="button"
+              className="block w-full py-3 text-left text-gray-300 hover:text-white font-medium border-b border-white/5"
+              onClick={() => { navigate('/quotation-generator/client-details'); setMenuOpen(false); }}
+            >
+              Billing
+            </button>
             <a
               href="/website-showcase"
               className="block mt-4 text-center py-3 font-bold text-black bg-gradient-to-r from-blue-400 to-green-400 rounded-xl"
@@ -210,6 +243,41 @@ export default function Navbar() {
             </a>
         </div>
       )}
+      {officeTourOpen && (
+        <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/80 px-4 backdrop-blur-sm">
+          <div className="w-full max-w-4xl overflow-hidden rounded-2xl border border-white/10 bg-slate-950 shadow-2xl shadow-black/50">
+            <div className="flex items-center justify-between gap-4 border-b border-white/10 px-5 py-4">
+              <div>
+                <h2 className="text-lg font-bold text-white">Office Tour</h2>
+                <p className="text-sm text-slate-400">Bit Byte workspace walkthrough</p>
+              </div>
+              <button
+                type="button"
+                className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-white/10 text-slate-300 hover:bg-white/10 hover:text-white"
+                onClick={closeOfficeTour}
+                aria-label="Close office tour video"
+              >
+                x
+              </button>
+            </div>
+            <div className="aspect-video w-full bg-black">
+              <iframe
+                className="h-full w-full"
+                src={OFFICE_TOUR_EMBED_URL}
+                title="Office Tour"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                allowFullScreen
+              />
+            </div>
+          </div>
+        </div>
+      )}
     </header>
   );
 }
+
+
+
+
+
+
