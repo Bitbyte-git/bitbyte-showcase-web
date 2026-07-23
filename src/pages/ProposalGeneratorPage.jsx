@@ -37,6 +37,18 @@ const stepRoutes = [
   '/quotation-generator/download',
 ];
 
+const clientRequiredFields = [
+  ['companyName', 'Company Name'],
+  ['clientName', 'Client Name'],
+  ['contactPerson', 'Contact Person'],
+  ['phone', 'Phone Number'],
+  ['email', 'Email'],
+  ['projectName', 'Project Name'],
+  ['quotationNumber', 'Quotation Number'],
+  ['quotationDate', 'Quotation Date'],
+  ['validTill', 'Valid Till'],
+];
+
 function createQuotationNumber() {
   const year = new Date().getFullYear();
   const storageKey = `bitbyteQuotationSequence:${year}`;
@@ -230,6 +242,7 @@ const COMPANY = {
   udyamId: 'UDYAM-TN-20-0234773',
   phone: '9943743136',
   email: 'reachus@bitbytetech.org',
+  website: 'www.bitbytetech.org',
 };
 
 function formatDateTime(value = new Date()) {
@@ -247,6 +260,60 @@ function formatDateTime(value = new Date()) {
 
 function getClientName(client) {
   return client.companyName || client.clientName || 'Client';
+}
+
+function normalizeClientInput(key, value) {
+  const source = String(value ?? '');
+  if (key === 'phone' || key === 'whatsapp') return source.replace(/\D/g, '').slice(0, 10);
+  if (key === 'pincode') return source.replace(/\D/g, '').slice(0, 6);
+  if (key === 'email') return source.trim();
+  return source;
+}
+
+function getClientFieldIssue(client) {
+  const missing = clientRequiredFields.find(([key]) => !String(client[key] ?? '').trim());
+  if (missing) return { key: missing[0], label: missing[1], message: `${missing[1]} is required` };
+
+  const phone = String(client.phone || '');
+  if (!/^\d{10}$/.test(phone)) {
+    return { key: 'phone', label: 'Phone Number', message: 'Phone Number must be exactly 10 digits' };
+  }
+
+  const whatsapp = String(client.whatsapp || '');
+  if (whatsapp && !/^\d{10}$/.test(whatsapp)) {
+    return { key: 'whatsapp', label: 'Whatsapp Number', message: 'Whatsapp Number must be exactly 10 digits' };
+  }
+
+  const email = String(client.email || '').trim();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+    return { key: 'email', label: 'Email', message: 'Enter a valid email address' };
+  }
+
+  const pincode = String(client.pincode || '');
+  if (pincode && !/^\d{6}$/.test(pincode)) {
+    return { key: 'pincode', label: 'Pincode', message: 'Pincode must be exactly 6 digits' };
+  }
+
+  const quotationDate = client.quotationDate ? new Date(client.quotationDate) : null;
+  if (!quotationDate || Number.isNaN(quotationDate.getTime())) {
+    return { key: 'quotationDate', label: 'Quotation Date', message: 'Enter a valid quotation date' };
+  }
+
+  const validTill = client.validTill ? new Date(client.validTill) : null;
+  if (!validTill || Number.isNaN(validTill.getTime())) {
+    return { key: 'validTill', label: 'Valid Till', message: 'Enter a valid valid-till date' };
+  }
+
+  if (validTill < quotationDate) {
+    return { key: 'validTill', label: 'Valid Till', message: 'Valid Till cannot be before Quotation Date' };
+  }
+
+  return null;
+}
+
+function getMissingClientField(client) {
+  const issue = getClientFieldIssue(client);
+  return issue ? [issue.key, issue.label, issue.message] : null;
 }
 
 function getLineTaxValues(item, billingType) {
@@ -340,35 +407,84 @@ function buildQuotationPdfDefinition({ client, billingType, groupedItems, totals
     content: [
       {
         canvas: [
-          { type: 'line', x1: 0, y1: 0, x2: 279.5, y2: 0, lineWidth: 2, lineColor: COLORS.blue },
-          { type: 'line', x1: 279.5, y1: 0, x2: 559, y2: 0, lineWidth: 2, lineColor: COLORS.green },
+          { type: 'line', x1: 0, y1: 0, x2: 124, y2: 0, lineWidth: 2.2, lineColor: COLORS.blue },
+          { type: 'line', x1: 124, y1: 0, x2: 559, y2: 0, lineWidth: 2.2, lineColor: COLORS.green },
         ],
+        margin: [0, 0, 0, 0],
       },
       {
         table: {
-          widths: [138, '*'],
+          widths: [124, '*'],
           body: [[
             {
-              stack: logoDataUrl ? [{ image: logoDataUrl, width: 98, alignment: 'center' }] : [{ text: COMPANY.name, alignment: 'center', bold: true, color: COLORS.blue }],
-              alignment: 'center',
               fillColor: COLORS.navy,
-              margin: [0, 3, 0, 3],
+              stack: logoDataUrl
+                ? [{ image: logoDataUrl, width: 92, alignment: 'center', margin: [0, 48, 0, 0] }]
+                : [{ text: 'BB', alignment: 'center', color: COLORS.green, bold: true, fontSize: 42, margin: [0, 58, 0, 0] }],
+              margin: [0, 0, 0, 0],
             },
             {
-              stack: [
-                { text: [{ text: 'Bit Byte', color: COLORS.blue }, { text: ' Technologies', color: COLORS.green }], bold: true, fontSize: 25, margin: [0, 0, 0, 4] },
-                { text: `${COMPANY.office}, ${COMPANY.address[0]}`, fontSize: 9.2, bold: true, color: '#FFFFFF', margin: [0, 0, 0, 1] },
-                { text: `${COMPANY.address[1]}, ${COMPANY.address[2]}`, fontSize: 9.2, bold: true, color: '#FFFFFF' },
-                { text: `GST NO : ${COMPANY.gstin}`, fontSize: 9.8, bold: true, color: '#FFFFFF', margin: [0, 5, 0, 0] },
-                { text: `MSME : ${COMPANY.udyamId}`, fontSize: 10, bold: true, color: '#FFFFFF' },
-              ],
               fillColor: COLORS.navy,
-              margin: [18, 10, 0, 6],
+              stack: [
+                {
+                  text: [
+                    { text: 'Bit Byte ', color: COLORS.blue },
+                    { text: 'Technologies', color: COLORS.green },
+                  ],
+                  bold: true,
+                  fontSize: 30,
+                  margin: [0, 0, 0, 16],
+                },
+                {
+                  columns: [
+                    { width: 26, text: 'LOC', color: COLORS.blue, bold: true, fontSize: 8, margin: [0, 5, 0, 0] },
+                    {
+                      width: '*',
+                      stack: [
+                        { text: `${COMPANY.office}, ${COMPANY.address[0]}`, color: '#FFFFFF', fontSize: 11.6, bold: true, margin: [0, 0, 0, 3] },
+                        { text: `${COMPANY.address[1]}, ${COMPANY.address[2]}`, color: '#FFFFFF', fontSize: 11.6, bold: true },
+                      ],
+                    },
+                  ],
+                  margin: [0, 0, 0, 12],
+                },
+                { canvas: [{ type: 'line', x1: 0, y1: 0, x2: 380, y2: 0, lineWidth: 0.6, lineColor: '#47627F' }], margin: [0, 0, 0, 10] },
+                {
+                  columns: [
+                    { width: 30, text: 'GST', color: COLORS.blue, bold: true, fontSize: 8, margin: [0, 2, 0, 0] },
+                    { width: 'auto', text: `GST NO : ${COMPANY.gstin}`, color: '#FFFFFF', fontSize: 10.4, bold: true },
+                    { width: 28, text: '|', alignment: 'center', color: '#C8D1E0', fontSize: 10.5 },
+                    { width: 38, text: 'MSME', color: COLORS.green, bold: true, fontSize: 8, margin: [0, 2, 0, 0] },
+                    { width: '*', text: `UDYAM : ${COMPANY.udyamId}`, color: '#FFFFFF', fontSize: 10.4, bold: true },
+                  ],
+                  margin: [0, 0, 0, 11],
+                },
+                { canvas: [{ type: 'line', x1: 0, y1: 0, x2: 380, y2: 0, lineWidth: 0.6, lineColor: '#47627F' }], margin: [0, 0, 0, 10] },
+                {
+                  columns: [
+                    { width: 'auto', text: `MAIL  ${COMPANY.email}`, color: '#FFFFFF', fontSize: 9.1, bold: true },
+                    { width: 18, text: '|', alignment: 'center', color: '#C8D1E0', fontSize: 9.2 },
+                    { width: 'auto', text: `WEB  ${COMPANY.website}`, color: '#FFFFFF', fontSize: 9.1, bold: true },
+                    { width: 18, text: '|', alignment: 'center', color: '#C8D1E0', fontSize: 9.2 },
+                    { width: '*', text: `WA  +91 ${COMPANY.phone} ( WhatsApp Only )`, color: '#FFFFFF', fontSize: 9.1, bold: true },
+                  ],
+                },
+              ],
+              margin: [22, 16, 20, 17],
             },
           ]],
         },
-        layout: { ...cardLayout, paddingLeft: () => 12, paddingRight: () => 12 },
-        margin: [0, 0, 0, 7],
+        layout: {
+          hLineWidth: () => 0,
+          vLineWidth: (index) => (index === 1 ? 0.6 : 0),
+          hLineColor: () => '#FFFFFF',
+          vLineColor: () => '#D7DEE8',
+          paddingLeft: () => 0,
+          paddingRight: () => 0,
+          paddingTop: () => 0,
+          paddingBottom: () => 0,
+        },
+        margin: [0, 0, 0, 10],
       },
       {
         columns: [
@@ -449,10 +565,16 @@ function buildQuotationPdfDefinition({ client, billingType, groupedItems, totals
         margin: [0, 0, 0, 10],
       },
       {
-        table: { widths: ['*'], body: [[{ stack: [
-          { text: 'For Bit Byte Technologies', fontSize: 9.5, bold: true, color: COLORS.navy, margin: [0, 0, 0, 44] },
-          { canvas: [{ type: 'line', x1: 0, y1: 0, x2: 190, y2: 0, lineWidth: 0.7, lineColor: COLORS.navy }], alignment: 'right' },
-          { text: 'Authorized Signatory', alignment: 'right', fontSize: 9.5, bold: true, color: COLORS.navy, margin: [0, 4, 0, 0] },
+        table: { widths: ['*'], body: [[{ columns: [
+          {
+            width: 190,
+            stack: [
+              { text: 'For Bit Byte Technologies', alignment: 'center', fontSize: 9.5, bold: true, color: COLORS.navy, margin: [0, 0, 0, 44] },
+              { canvas: [{ type: 'line', x1: 0, y1: 0, x2: 190, y2: 0, lineWidth: 0.7, lineColor: COLORS.navy }] },
+              { text: 'Authorized Signatory', alignment: 'center', fontSize: 9.5, bold: true, color: COLORS.navy, margin: [0, 4, 0, 0] },
+            ],
+          },
+          { width: '*', text: '' },
         ], margin: [12, 14, 12, 24] }]] },
         layout: cardLayout,
         margin: [0, 0, 0, 8],
@@ -462,9 +584,9 @@ function buildQuotationPdfDefinition({ client, billingType, groupedItems, totals
     footer: () => ({
       margin: [18, 0, 18, 5],
       columns: [
-        { text: 'Instant quotation generated by Bit Byte Technologies.', fontSize: 6.8, color: COLORS.muted },
-        { text: `Email Id : ${COMPANY.email} | Contact No : ${COMPANY.phone}`, fontSize: 6.8, color: COLORS.navy, alignment: 'center' },
-        { text: `Generated on ${formatDateTime(new Date())}`, fontSize: 6.8, color: COLORS.muted, alignment: 'right' },
+        { width: 132, text: 'Instant quotation generated by Bit Byte Technologies.', fontSize: 6.3, color: COLORS.muted },
+        { width: '*', text: `Email Id : ${COMPANY.email} | Contact No : ${COMPANY.phone}`, fontSize: 6.3, color: COLORS.navy, alignment: 'center', noWrap: true },
+        { width: 132, text: `Generated on ${formatDateTime(new Date())}`, fontSize: 6.3, color: COLORS.muted, alignment: 'right' },
       ],
     }),
     styles: {
@@ -679,6 +801,8 @@ export default function QuotationGeneratorPage({ path = '/quotation-generator/cl
   const [discount, setDiscount] = useState(0);
   const [status, setStatus] = useState('Draft');
   const [toast, setToast] = useState('');
+  const [clientFieldError, setClientFieldError] = useState(null);
+  const [highestUnlockedStep, setHighestUnlockedStep] = useState(1);
   const [shareMenuOpen, setShareMenuOpen] = useState(false);
   const [savedQuotations, setSavedQuotations] = useState(() => getStoredQuotations());
 
@@ -723,7 +847,11 @@ export default function QuotationGeneratorPage({ path = '/quotation-generator/cl
 
 
   const updateClient = (key, value) => {
-    setClient((current) => ({ ...current, [key]: value }));
+    const normalizedValue = normalizeClientInput(key, value);
+    setClient((current) => ({ ...current, [key]: normalizedValue }));
+    if (key === clientFieldError?.key && String(normalizedValue ?? '').trim()) {
+      setClientFieldError(null);
+    }
   };
 
   const toggleService = (id) => {
@@ -747,6 +875,11 @@ export default function QuotationGeneratorPage({ path = '/quotation-generator/cl
   };
 
   const handleDiscount = (value) => {
+    if (value === '') {
+      setDiscount('');
+      return;
+    }
+
     const next = Math.max(0, Number(value) || 0);
     if (next > MINIMUM_PROFIT_MARGIN) {
       setDiscount(MINIMUM_PROFIT_MARGIN);
@@ -759,6 +892,38 @@ export default function QuotationGeneratorPage({ path = '/quotation-generator/cl
   const showToast = (message) => {
     setToast(message);
     window.setTimeout(() => setToast(''), 2200);
+  };
+
+  const validateClientDetails = () => {
+    const issue = getClientFieldIssue(client);
+    if (!issue) {
+      setClientFieldError(null);
+      return true;
+    }
+
+    setClientFieldError(issue);
+    showToast(issue.message);
+    return false;
+  };
+
+  const validateSelectedServices = () => {
+    if (selectedItems.length > 0) return true;
+    showToast('Select at least one service first');
+    return false;
+  };
+
+  const canCompleteStep = (currentStep) => {
+    if (currentStep === 1) return validateClientDetails();
+    if (currentStep === 2) return validateClientDetails() && validateSelectedServices();
+    if (currentStep === 3) return validateClientDetails() && validateSelectedServices();
+    return true;
+  };
+
+  const completeStep = (currentStep) => {
+    if (!canCompleteStep(currentStep)) return;
+    const nextStep = Math.min(currentStep + 1, stepRoutes.length);
+    setHighestUnlockedStep((current) => Math.max(current, nextStep));
+    navigate(stepRoutes[nextStep - 1]);
   };
 
   const saveQuotation = (nextStatus = status) => {
@@ -877,9 +1042,36 @@ export default function QuotationGeneratorPage({ path = '/quotation-generator/cl
     }
   }, [path]);
 
+  useEffect(() => {
+    const issue = getClientFieldIssue(client);
+    if (step > 1 && issue) {
+      setClientFieldError(issue);
+      setHighestUnlockedStep(1);
+      navigate(stepRoutes[0]);
+      showToast(issue.message);
+      return;
+    }
+
+    if (step > 2 && selectedItems.length === 0) {
+      setHighestUnlockedStep(2);
+      navigate(stepRoutes[1]);
+      showToast('Select at least one service first');
+      return;
+    }
+
+    if (step > highestUnlockedStep) {
+      navigate(stepRoutes[highestUnlockedStep - 1]);
+      showToast(`Complete Step ${highestUnlockedStep} first`);
+    }
+  }, [client, highestUnlockedStep, selectedItems.length, step]);
 
   const goToStep = (nextStep) => {
-    navigate(stepRoutes[Math.max(0, Math.min(nextStep - 1, stepRoutes.length - 1))]);
+    const safeStep = Math.max(1, Math.min(nextStep, stepRoutes.length));
+    if (safeStep > highestUnlockedStep) {
+      showToast(`Complete Step ${highestUnlockedStep} first`);
+      return;
+    }
+    navigate(stepRoutes[safeStep - 1]);
   };
 
   return (
@@ -912,7 +1104,8 @@ export default function QuotationGeneratorPage({ path = '/quotation-generator/cl
                   <ClientStep
                     client={client}
                     updateClient={updateClient}
-                    onContinue={() => goToStep(2)}
+                    fieldError={clientFieldError}
+                    onContinue={() => completeStep(1)}
                   />
                 </GlassPanel>
               )}
@@ -945,7 +1138,7 @@ export default function QuotationGeneratorPage({ path = '/quotation-generator/cl
                     billingType={billingType}
                     selectedCount={selectedItems.length}
                     onBack={() => goToStep(1)}
-                    onContinue={() => goToStep(3)}
+                    onContinue={() => completeStep(2)}
                   />
                 </GlassPanel>
               )}
@@ -964,7 +1157,7 @@ export default function QuotationGeneratorPage({ path = '/quotation-generator/cl
                     showToast={showToast}
                     mode="review"
                     onBack={() => goToStep(2)}
-                    onContinue={() => goToStep(4)}
+                    onContinue={() => completeStep(3)}
                   />
                 </GlassPanel>
               )}
@@ -1102,7 +1295,7 @@ function BillingPreference({ billingType, setBillingType }) {
     </div>
   );
 }
-function ClientStep({ client, updateClient, onContinue }) {
+function ClientStep({ client, updateClient, fieldError, onContinue }) {
   const fields = [
     ['companyName', 'Company Name', 'Enter company name', true],
     ['clientName', 'Client Name', 'Enter client / company name', true],
@@ -1145,8 +1338,13 @@ function ClientStep({ client, updateClient, onContinue }) {
               value={client[key]}
               onChange={(event) => updateClient(key, event.target.value)}
               placeholder={placeholder}
-              className={fieldClass}
+              required={required}
+              inputMode={key === 'phone' || key === 'whatsapp' || key === 'pincode' ? 'numeric' : undefined}
+              maxLength={key === 'phone' || key === 'whatsapp' ? 10 : key === 'pincode' ? 6 : undefined}
+              aria-invalid={fieldError?.key === key}
+              className={`${fieldClass} ${fieldError?.key === key ? 'border-red-400 focus:border-red-300 focus:ring-red-400/20' : ''}`}
             />
+            {fieldError?.key === key && <span className="mt-1 block text-xs font-bold text-red-300">{fieldError.message}</span>}
           </label>
         ))}
         <label className="sm:col-span-2">
@@ -1535,7 +1733,7 @@ function PrintableQuotation({ client, billingType, groupedItems, totals, discoun
 
         <footer className="quotation-footer">
           <div className="quotation-signature">
-            <p>Bit Byte Technologies</p>
+            <p>For Bit Byte Technologies</p>
             <div>Authorized Signatory</div>
             <h4>AUTHORIZED SIGNATORY</h4>
           </div>
@@ -1615,6 +1813,20 @@ function HowItWorks() {
     </div>
   );
 }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 

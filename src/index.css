@@ -371,7 +371,7 @@ a img, button img {
   }
 
   .quotation-signature {
-    grid-column: 2;
+    grid-column: 1;
     text-align: center;
   }
 
@@ -397,3 +397,4 @@ a img, button img {
     text-align: center;
   }
 }
+
